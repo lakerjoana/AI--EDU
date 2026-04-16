@@ -1,0 +1,59 @@
+import pandas as pd
+import numpy as np
+
+np.random.seed(42)
+n = 1000
+
+# Simulate different student profiles
+profiles = np.random.choice(['strong', 'average', 'struggling'], n, p=[0.3, 0.45, 0.25])
+
+data = []
+for p in profiles:
+    if p == 'strong':
+        row = {
+            'attendance':     np.random.randint(75, 100),
+            'coursework_avg': np.random.randint(65, 100),
+            'test_avg':       np.random.randint(65, 100),
+            'study_hours':    np.random.randint(15, 35),
+            'past_grade':     np.random.randint(65, 100),
+        }
+    elif p == 'average':
+        row = {
+            'attendance':     np.random.randint(55, 85),
+            'coursework_avg': np.random.randint(45, 75),
+            'test_avg':       np.random.randint(45, 75),
+            'study_hours':    np.random.randint(8, 20),
+            'past_grade':     np.random.randint(45, 75),
+        }
+    else:  # struggling
+        row = {
+            'attendance':     np.random.randint(20, 60),
+            'coursework_avg': np.random.randint(20, 55),
+            'test_avg':       np.random.randint(20, 55),
+            'study_hours':    np.random.randint(0, 12),
+            'past_grade':     np.random.randint(20, 55),
+        }
+    data.append(row)
+
+df = pd.DataFrame(data)
+
+# Add some noise (missing data simulation — use -1 as flag)
+for col in ['study_hours', 'coursework_avg']:
+    mask = np.random.random(n) < 0.03  # 3% missing
+    df.loc[mask, col] = -1
+
+# Calculate weighted score and label
+df['score'] = (
+    df['attendance']     * 0.20 +
+    df['coursework_avg'] * 0.25 +
+    df['test_avg']       * 0.30 +
+    (df['study_hours'].clip(0,35)/35*100) * 0.10 +
+    df['past_grade']     * 0.15
+)
+df['result'] = (df['score'] >= 50).astype(int)
+df.drop('score', axis=1, inplace=True)
+
+df.to_csv('student_data.csv', index=False)
+print(f"Dataset created: {len(df)} students")
+print(df['result'].value_counts().rename({1:'Pass', 0:'Fail'}))
+print(df.head())
